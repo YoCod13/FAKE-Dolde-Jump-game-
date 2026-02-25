@@ -1,0 +1,1020 @@
+DUUDL DSCHAMP 5.15
+
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Doodle jump game</title>
+<style>
+  body {
+    margin: 0;
+    overflow: hidden;
+    font-family: 'Inter', sans-serif; /* Using Inter font */
+  }
+  canvas {
+    display: block;
+    background: linear-gradient(180deg, #74ebd5, #ACB6E5);
+    border-radius: 12px; /* Rounded corners */
+  }
+  #score, #highscore {
+    position: fixed;
+    left: 15px;
+    font-family: monospace;
+    font-size: 20px;
+    z-index: 10;
+  }
+  #score {
+    top: 10px;
+    color: white;
+    text-shadow: 1px 1px 3px black;
+  }
+  #highscore {
+    top: 40px;
+    color: gold;
+    text-shadow: 1px 1px 3px black;
+  }
+  #gameOverText, #newHighscoreText, #levelCompleteText {
+    display: none;
+    position: fixed;
+    top: 35%;
+    width: 100%;
+    text-align: center;
+    font-size: 48px;
+    font-weight: bold;
+    text-shadow: 2px 2px 6px black;
+  }
+  #gameOverText {
+    color: red;
+  }
+  #newHighscoreText {
+    color: gold;
+  }
+  #levelCompleteText {
+    color: limegreen;
+  }
+  .game-button {
+    font-size: 32px;
+    margin-top: 20px;
+    cursor: pointer;
+    color: inherit;
+    background: rgba(255, 255, 255, 0.8);
+    border: none;
+    padding: 10px 20px;
+    border-radius: 8px; /* Rounded corners */
+    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.3);
+    transition: background 0.3s ease, transform 0.2s ease;
+  }
+  .game-button:hover {
+    background: rgb(255, 255, 255);
+    transform: translateY(-2px);
+  }
+  .game-button:active {
+    transform: translateY(0);
+    box-shadow: 0 2px 3px rgba(0, 0, 0, 0.3);
+  }
+
+  /* Menu and Level Select Styles */
+  .menu-container {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0, 0, 0, 0.7);
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    z-index: 100;
+  }
+
+  .menu-container h2 {
+    color: white;
+    font-size: 60px;
+    text-shadow: 2px 2px 8px black;
+    margin-bottom: 40px;
+    text-align: center; /* Ensure title is centered */
+  }
+
+  .menu-container .game-button {
+    margin: 15px;
+    min-width: 250px;
+  }
+
+  #menuButton {
+    position: fixed;
+    top: 10px;
+    right: 15px;
+    padding: 10px 20px;
+    background: rgba(0, 0, 0, 0.5);
+    color: white;
+    border: none;
+    border-radius: 8px; /* Rounded corners */
+    cursor: pointer;
+    font-size: 18px;
+    z-index: 10;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
+  }
+
+  /* Responsive adjustments for smaller screens */
+  @media (max-width: 600px) {
+    #gameOverText, #newHighscoreText, #levelCompleteText {
+      font-size: 36px;
+    }
+    .game-button {
+      font-size: 24px;
+      padding: 8px 15px;
+    }
+    .menu-container h2 {
+      font-size: 48px;
+    }
+    #score, #highscore {
+      font-size: 16px;
+    }
+    #menuButton {
+      font-size: 16px;
+      padding: 8px 15px;
+    }
+    #levelInfoScreen .level-info-text {
+        font-size: 28px;
+    }
+  }
+</style>
+</head>
+<body>
+<canvas id="gameCanvas"></canvas>
+<div id="score">Score: 0</div>
+<div id="highscore">Highscore: 0</div>
+<button id="menuButton">Menu</button>
+
+<div id="gameOverText">
+  GAME OVER<br />
+  <button id="playAgain" class="game-button">Play again?</button>
+</div>
+
+<div id="newHighscoreText">
+  NEW HIGHSCORE!<br />
+  <button id="playAgainNew" class="game-button">Play again?</button>
+</div>
+
+<div id="levelCompleteText">
+  LEVEL COMPLETE!<br />
+  <button id="nextLevelButton" class="game-button">Next Level</button>
+  <button id="backToMenuFromLevelComplete" class="game-button">Back to Menu</button>
+</div>
+
+<!-- Main Menu -->
+<div id="mainMenu" class="menu-container" style="display: flex;">
+  <h2>DOODLE JUMP</h2>
+  <button id="infiniteModeBtn" class="game-button">Infinite</button>
+  <button id="levelsModeBtn" class="game-button">Levels</button>
+</div>
+
+<!-- Level Selection Menu -->
+<div id="levelSelectMenu" class="menu-container" style="display: none;">
+  <h2>SELECT LEVEL</h2>
+  <button id="level1Btn" class="game-button">Level 1</button>
+  <button id="level2Btn" class="game-button">Level 2</button>
+  <button id="level3Btn" class="game-button">Level 3</button>
+  <button id="level4Btn" class="game-button">Level 4</button>
+  <button id="level5Btn" class="game-button">Level 5</button>
+  <button id="backToMainMenuBtn" class="game-button">Back</button>
+</div>
+
+<!-- Level Info Screen -->
+<div id="levelInfoScreen" class="menu-container" style="display: none;">
+  <h2 id="levelInfoTitle">Level X</h2>
+  <div class="level-info-text" style="color: white; font-size: 32px; margin-bottom: 20px;">HIGHSCORE: <span id="levelInfoHighscore">XXXXX</span></div>
+  <button id="playLevelButton" class="game-button">PLAY</button>
+  <button id="backToLevelSelectBtn" class="game-button">Back</button>
+</div>
+
+<script>
+const canvas = document.getElementById("gameCanvas");
+const ctx = canvas.getContext("2d");
+
+// Game version for highscore reset on update
+const GAME_VERSION = "3.3"; // Updated game version to trigger highscore reset
+
+// Game dimensions, dynamically updated on resize
+let WIDTH = window.innerWidth;
+let HEIGHT = window.innerHeight;
+canvas.width = WIDTH;
+canvas.height = HEIGHT;
+
+// Game physics constants
+const gravity = 1.2; // Increased gravity for faster feel (from 0.8)
+const jumpHeight = 250;
+const jumpPower = -Math.sqrt(2 * gravity * jumpHeight); // Recalculated jump power based on new gravity
+const superJumpPower = jumpPower * 2; // SUPER platforms jump height is now double of normal jump
+
+// Game state variables
+let player = { x: WIDTH/2, y: HEIGHT-100, w: 30, h: 30, vx: 0, vy: 0 };
+let platforms = [];
+let particles = []; // For jump particles
+let trailParticles = []; // For the player's white trail
+let cameraY = 0;
+let score = 0;
+let gameOver = false;
+let time = 0;
+
+// Game mode and level management
+const GAME_STATE = {
+  MENU: 'MENU',
+  INFINITE_GAME: 'INFINITE_GAME',
+  LEVEL_SELECT: 'LEVEL_SELECT',
+  LEVEL_INFO: 'LEVEL_INFO', // New state for level info screen
+  LEVEL_GAME: 'LEVEL_GAME',
+  GAME_OVER: 'GAME_OVER',
+  LEVEL_COMPLETE: 'LEVEL_COMPLETE'
+};
+let currentGameState = GAME_STATE.MENU;
+let currentLevel = 0; // 0 for infinite, 1-5 for levels
+let unlockedLevels; // Will be loaded/initialized in window.onload
+
+// Level objectives
+const levelObjectives = {
+  1: 10000,
+  2: 10000,
+  3: 15000,
+  4: 20000,
+  5: Infinity // Level 5 is infinite
+};
+
+// Highscores for each mode (infinite and levels)
+let levelHighscores; // Will be loaded/initialized in window.onload
+
+// UI elements
+const scoreDisplay = document.getElementById("score");
+const highscoreDisplay = document.getElementById("highscore"); // This will show the highscore for the current mode or infinite
+const gameOverText = document.getElementById("gameOverText");
+const newHighscoreText = document.getElementById("newHighscoreText");
+const levelCompleteText = document.getElementById("levelCompleteText");
+const playAgainButton = document.getElementById("playAgain");
+const playAgainNewButton = document.getElementById("playAgainNew");
+const nextLevelButton = document.getElementById("nextLevelButton");
+const backToMenuFromLevelCompleteButton = document.getElementById("backToMenuFromLevelComplete");
+const menuButton = document.getElementById("menuButton");
+const mainMenu = document.getElementById("mainMenu");
+const levelSelectMenu = document.getElementById("levelSelectMenu");
+const infiniteModeBtn = document.getElementById("infiniteModeBtn");
+const levelsModeBtn = document.getElementById("levelsModeBtn");
+const backToMainMenuBtn = document.getElementById("backToMainMenuBtn");
+
+// Level info screen elements
+const levelInfoScreen = document.getElementById("levelInfoScreen");
+const levelInfoTitle = document.getElementById("levelInfoTitle");
+const levelInfoHighscoreDisplay = document.getElementById("levelInfoHighscore");
+const playLevelButton = document.getElementById("playLevelButton");
+const backToLevelSelectBtn = document.getElementById("backToLevelSelectBtn");
+
+// Level buttons (for level select menu)
+const levelBtns = {};
+for (let i = 1; i <= 5; i++) {
+  levelBtns[i] = document.getElementById(`level${i}Btn`);
+}
+
+// Global variables for platform generation
+const PLATFORM_MIN_H_DIST = 100; // Minimum horizontal distance between platform centers
+const PLATFORM_MAX_H_DIST = 200; // Maximum horizontal distance between platform centers
+const PLATFORM_VERTICAL_SPACING_MEAN = 180; // Mean vertical distance between platforms
+const PLATFORM_VERTICAL_SPACING_VARIATION = 30; // Max variation from mean
+
+let platformsSinceLastBrake = 0; // Counter for platforms generated after a BRAKE platform
+let lastGeneratedPlatformX = WIDTH / 2 - 45; // Initialize to the starting platform's X
+
+
+// --- Utility Functions ---
+
+/**
+ * Saves unlocked levels to local storage.
+ */
+function saveUnlockedLevels() {
+  localStorage.setItem("unlockedLevels", JSON.stringify(unlockedLevels));
+}
+
+/**
+ * Updates the displayed highscore based on the current game state or selected level.
+ */
+function updateDisplayedHighscore() {
+  let highscoreToDisplay = 0;
+  if (currentGameState === GAME_STATE.INFINITE_GAME) {
+    highscoreToDisplay = levelHighscores["infinite"] || 0;
+  } else if (currentGameState === GAME_STATE.LEVEL_GAME) {
+    highscoreToDisplay = levelHighscores[`level${currentLevel}`] || 0;
+  } else if (currentGameState === GAME_STATE.LEVEL_INFO) {
+    // When on level info screen, display the specific level highscore
+    highscoreToDisplay = levelHighscores[`level${currentLevel}`] || "XXXXX"; // Display XXXXX if no highscore
+  } else {
+    // In other menus, display the infinite mode highscore by default
+    highscoreToDisplay = levelHighscores["infinite"] || 0;
+  }
+  highscoreDisplay.textContent = "Highscore: " + highscoreToDisplay;
+}
+
+/**
+ * Creates a new platform object.
+ * @param {number} x - X position of the platform.
+ * @param {number} y - Y position of the platform.
+ * @param {string} type - Type of the platform (normal, super, spike, moving, brakes).
+ * @returns {object} The platform object.
+ */
+function createPlatform(x, y, type = "normal") {
+  return {
+    x, y, w: 90, h: 12, type,
+    spikeActive: type === "spike" ? false : undefined, // Spikes start inactive by default for cooldown
+    spikeTimer: type === "spike" ? 0 : undefined, // Timer for spike activation
+    spikeDuration: 180, // 3 seconds * 60 frames/second
+    spikeCooldown: 180, // 3 seconds * 60 frames/second
+    startX: x, dx: type === "moving" ? 1.8 : 0, // Moving platform speed
+    broken: false
+  };
+}
+
+/**
+ * Generates the initial set of platforms for the game.
+ */
+function genPlatforms() {
+  platforms = [createPlatform(WIDTH/2-45, HEIGHT-40, "normal")]; // Starting platform
+  lastGeneratedPlatformX = platforms[0].x; // Set initial last generated X
+  let y = HEIGHT - 180;
+
+  // Reset for new game
+  platformsSinceLastBrake = 0;
+
+  for (let i = 0; i < 30; i++) {
+    let proposedType = getPlatformTypeLogic(score, currentLevel);
+    
+    // Calculate new platform X, ensuring it's within bounds and has some horizontal spread
+    let newPlatformX;
+    // Aim for a new platform to be within jump reach horizontally from the last one
+    let minX = Math.max(0, lastGeneratedPlatformX - PLATFORM_MAX_H_DIST);
+    let maxX = Math.min(WIDTH - 90, lastGeneratedPlatformX + PLATFORM_MAX_H_DIST);
+    
+    // Calculate a random target X within the allowed range
+    newPlatformX = Math.random() * (maxX - minX) + minX;
+
+    // Adjust if too close to the last platform
+    if (Math.abs(newPlatformX - lastGeneratedPlatformX) < PLATFORM_MIN_H_DIST) {
+        // If the random choice is too close, force it to be at least MIN_H_DIST away
+        if (newPlatformX > lastGeneratedPlatformX) {
+            newPlatformX = lastGeneratedPlatformX + PLATFORM_MIN_H_DIST;
+        } else {
+            newPlatformX = lastGeneratedPlatformX - PLATFORM_MIN_H_DIST;
+        }
+        // Re-clamp to screen bounds after forcing minimum distance
+        newPlatformX = Math.max(0, Math.min(WIDTH - 90, newPlatformX));
+    }
+
+
+    platforms.push(createPlatform(newPlatformX, y, proposedType));
+    lastGeneratedPlatformX = newPlatformX; // Update last generated X
+
+    if (proposedType === "brakes") {
+        platformsSinceLastBrake = 0; // Reset counter if a brake platform is generated
+    } else {
+        platformsSinceLastBrake++; // Increment if not a brake
+    }
+    y -= PLATFORM_VERTICAL_SPACING_MEAN + (Math.random() * PLATFORM_VERTICAL_SPACING_VARIATION * 2 - PLATFORM_VERTICAL_SPACING_VARIATION);
+  }
+}
+
+/**
+ * Determines the type of platform to generate based on score and current level.
+ * @param {number} currentScore - The player's current score.
+ * @param {number} level - The current game level.
+ * @returns {string} The platform type.
+ */
+function getPlatformType(currentScore, level) {
+  if (level === 1) {
+    return "normal"; // Level 1: Only normal platforms
+  }
+
+  // Calculate difficulty based on score, max 10
+  let difficulty = Math.min(10, Math.floor(currentScore / 1000));
+
+  let possibleTypes = [];
+  // Determine possible platform types based on the current level
+  if (level === 0 || level === 3) { // Infinite and Level 3: All platform types
+    possibleTypes = ["normal", "spike", "super", "moving", "brakes"];
+  } else if (level === 2) {
+    // Level 2: 33.3% Spike, 33.3% Super, 33.3% Normal
+    let rand = Math.random();
+    if (rand < 0.333) return "spike";
+    else if (rand < 0.666) return "super";
+    else return "normal";
+  } else if (level === 4) {
+    // Level 4: Only brakes
+    return "brakes";
+  } else if (level === 5) {
+    // Level 5: Infinite mode without normal platforms
+    possibleTypes = ["spike", "super", "moving", "brakes"];
+  }
+
+  // Adjust probabilities based on difficulty for varied platform generation
+  let chances = {
+    "normal": 100 - (10 + difficulty) * 4,
+    "spike": 10 + difficulty,
+    "super": 10 + difficulty,
+    "moving": 10 + difficulty,
+    "brakes": 10 + difficulty
+  };
+
+  let totalChance = 0;
+  for (const type of possibleTypes) {
+      totalChance += chances[type] || 0; // Sum chances for possible types
+  }
+
+  let rand = Math.random() * totalChance;
+  let cumulativeChance = 0;
+
+  for (const type of possibleTypes) {
+    cumulativeChance += chances[type] || 0;
+    if (rand < cumulativeChance) {
+      return type;
+    }
+  }
+
+  return "normal"; // Fallback to normal platform if no specific type is chosen
+}
+
+/**
+ * New helper function for platform type generation, considering cooldown for spike after brake.
+ * @param {number} currentScore - The player's current score.
+ * @param {number} level - The current game level.
+ * @returns {string} The platform type.
+ */
+function getPlatformTypeLogic(currentScore, level) {
+    let type = getPlatformType(currentScore, level); // Get type based on level rules
+
+    // Apply spike cooldown rule: no spikes for 5 platforms after a brake
+    if (platformsSinceLastBrake < 5 && type === "spike") {
+        // If spike is selected and still under cooldown, re-roll to a non-spike type
+        let filteredTypes = ["normal", "super", "moving", "brakes"]; // All possible types
+        filteredTypes = filteredTypes.filter(t => t !== "spike"); // Remove spike
+
+        // Re-apply level-specific restrictions to the filtered types
+        if (level === 2) {
+            filteredTypes = filteredTypes.filter(t => t !== "moving" && t !== "brakes");
+        } else if (level === 4) {
+            return "brakes"; // Level 4 is always brakes
+        } else if (level === 5) {
+            filteredTypes = filteredTypes.filter(t => t !== "normal");
+        }
+
+        // Randomly pick one of the remaining filtered types
+        if (filteredTypes.length > 0) {
+            return filteredTypes[Math.floor(Math.random() * filteredTypes.length)];
+        }
+        return "normal"; // Fallback if no other valid types
+    }
+    return type;
+}
+
+/**
+ * Spawns particles for player jumps.
+ * @param {number} x - X position for particles.
+ * @param {number} y - Y position for particles.
+ * @param {string} color - Color of the particles.
+ */
+function spawnParticles(x, y, color) {
+  for (let i=0;i<8;i++){
+    particles.push({
+      x, y,
+      vx: (Math.random()-0.5)*4, // Random horizontal velocity
+      vy: (Math.random()-1)*4,   // Upward vertical velocity
+      life: 30, // Particle lifespan
+      color
+    });
+  }
+}
+
+/**
+ * Updates the position and lifespan of all active particles (jump particles and trail particles).
+ */
+function updateAllParticles() {
+  // Update jump particles
+  particles.forEach(p=>{
+    p.x += p.vx;
+    p.y += p.vy;
+    p.vy += 0.1; // Apply gravity to particles
+    p.life--;
+  });
+  particles = particles.filter(p=>p.life>0); // Remove dead particles
+
+  // Update trail particles
+  trailParticles.forEach(p => {
+    p.life--;
+    p.size *= 0.95; // Shrink the particle
+  });
+  trailParticles = trailParticles.filter(p => p.life > 0); // Remove dead trail particles
+}
+
+// --- Game State Management ---
+
+/**
+ * Sets the current game state and manages UI visibility.
+ * @param {string} state - The new game state.
+ * @param {object} [options={}] - Optional parameters for state transitions (e.g., newHighscore flag).
+ */
+function setGameState(state, options = {}) {
+  currentGameState = state;
+  // Hide all game-related UI by default
+  scoreDisplay.style.display = "none";
+  highscoreDisplay.style.display = "none";
+  gameOverText.style.display = "none";
+  newHighscoreText.style.display = "none";
+  levelCompleteText.style.display = "none";
+  mainMenu.style.display = "none";
+  levelSelectMenu.style.display = "none";
+  levelInfoScreen.style.display = "none"; // Hide new level info screen
+  menuButton.style.display = "none"; // Hide menu button by default for menus
+
+  switch (currentGameState) {
+    case GAME_STATE.MENU:
+      mainMenu.style.display = "flex";
+      updateDisplayedHighscore(); // Update highscore for main menu
+      break;
+    case GAME_STATE.LEVEL_SELECT:
+      levelSelectMenu.style.display = "flex";
+      updateLevelButtons(); // Enable/disable level buttons based on unlocked status
+      updateDisplayedHighscore(); // Update highscore for level select
+      break;
+    case GAME_STATE.LEVEL_INFO:
+      levelInfoScreen.style.display = "flex";
+      levelInfoTitle.textContent = `LEVEL ${currentLevel}`;
+      let key = `level${currentLevel}`;
+      levelInfoHighscoreDisplay.textContent = levelHighscores[key] || "XXXXX";
+      break;
+    case GAME_STATE.INFINITE_GAME:
+    case GAME_STATE.LEVEL_GAME:
+      scoreDisplay.style.display = "block";
+      highscoreDisplay.style.display = "block";
+      menuButton.style.display = "block";
+      resetGame(); // Reset game for new play session
+      updateDisplayedHighscore(); // Update highscore for the new mode
+      break;
+    case GAME_STATE.GAME_OVER:
+      scoreDisplay.style.display = "block"; // Keep visible
+      highscoreDisplay.style.display = "block"; // Keep visible
+      if (options.newHighscore) {
+        newHighscoreText.style.display = "block";
+      } else {
+        gameOverText.style.display = "block";
+      }
+      break;
+    case GAME_STATE.LEVEL_COMPLETE:
+      scoreDisplay.style.display = "block"; // Keep visible
+      highscoreDisplay.style.display = "block"; // Keep visible
+      levelCompleteText.style.display = "block";
+      break;
+  }
+}
+
+/**
+ * Resets the game to its initial state for a new round.
+ */
+function resetGame() {
+  player = { x: WIDTH/2, y: HEIGHT-100, w: 30, h: 30, vx: 0, vy: 0 };
+  score = 0;
+  cameraY = 0;
+  gameOver = false;
+  particles = [];
+  trailParticles = []; // Reset trail particles on game reset
+  genPlatforms(); // Regenerate platforms for the new game
+}
+
+/**
+ * Updates the disabled state of level selection buttons based on unlocked levels.
+ */
+function updateLevelButtons() {
+  for (let i = 1; i <= 5; i++) {
+    if (levelBtns[i]) {
+      levelBtns[i].disabled = !unlockedLevels[i];
+      levelBtns[i].style.opacity = unlockedLevels[i] ? '1' : '0.5';
+      levelBtns[i].style.cursor = unlockedLevels[i] ? 'pointer' : 'not-allowed';
+    }
+  }
+}
+
+// --- Event Listeners ---
+
+// Main Menu Buttons
+infiniteModeBtn.addEventListener("click", () => {
+  currentLevel = 0; // 0 indicates infinite mode
+  setGameState(GAME_STATE.INFINITE_GAME);
+});
+
+levelsModeBtn.addEventListener("click", () => {
+  setGameState(GAME_STATE.LEVEL_SELECT);
+});
+
+backToMainMenuBtn.addEventListener("click", () => {
+  setGameState(GAME_STATE.MENU);
+});
+
+// Level Selection Buttons
+for (let i = 1; i <= 5; i++) {
+  levelBtns[i].addEventListener("click", () => {
+    if (unlockedLevels[i]) {
+      currentLevel = i;
+      setGameState(GAME_STATE.LEVEL_INFO); // Go to info screen
+    }
+  });
+}
+
+// Level Info Screen Buttons
+playLevelButton.addEventListener("click", () => {
+  setGameState(GAME_STATE.LEVEL_GAME);
+});
+
+backToLevelSelectBtn.addEventListener("click", () => {
+  setGameState(GAME_STATE.LEVEL_SELECT);
+});
+
+// Game Over/Level Complete Buttons - Now restart the current mode
+playAgainButton.addEventListener("click", () => {
+  if (currentLevel === 0) {
+    setGameState(GAME_STATE.INFINITE_GAME); // Restart infinite mode
+  } else {
+    setGameState(GAME_STATE.LEVEL_GAME); // Restart current level
+  }
+});
+playAgainNewButton.addEventListener("click", () => {
+  if (currentLevel === 0) {
+    setGameState(GAME_STATE.INFINITE_GAME); // Restart infinite mode
+  } else {
+    setGameState(GAME_STATE.LEVEL_GAME); // Restart current level
+  }
+});
+nextLevelButton.addEventListener("click", () => {
+  currentLevel++; // Move to next level
+  unlockedLevels[currentLevel] = true; // Unlock the next level
+  saveUnlockedLevels();
+  setGameState(GAME_STATE.LEVEL_GAME);
+});
+backToMenuFromLevelCompleteButton.addEventListener("click", () => {
+  setGameState(GAME_STATE.MENU); // Go back to menu from level complete screen
+});
+
+// Menu Button during gameplay
+menuButton.addEventListener("click", () => {
+  setGameState(GAME_STATE.MENU);
+});
+
+
+// Player movement input handlers (touch and mouse for mobile-first design)
+let left = false, right = false;
+
+window.addEventListener("touchstart", e => {
+  if (currentGameState === GAME_STATE.INFINITE_GAME || currentGameState === GAME_STATE.LEVEL_GAME) {
+    if (e.touches[0].clientX < WIDTH/2) left = true; else right = true;
+  }
+});
+window.addEventListener("touchend", () => { left = right = false; });
+
+window.addEventListener("mousedown", e => {
+  if (currentGameState === GAME_STATE.INFINITE_GAME || currentGameState === GAME_STATE.LEVEL_GAME) {
+    if (e.clientX < WIDTH/2) left = true; else right = true;
+  }
+});
+window.addEventListener("mouseup", () => { left = right = false; });
+
+// Handle window resizing to keep canvas responsive
+window.addEventListener("resize", () => {
+  WIDTH = window.innerWidth;
+  HEIGHT = window.innerHeight;
+  canvas.width = WIDTH;
+  canvas.height = HEIGHT;
+  // Adjust player position if game is active to keep it roughly centered horizontally
+  if (currentGameState === GAME_STATE.INFINITE_GAME || currentGameState === GAME_STATE.LEVEL_GAME) {
+    player.x = Math.max(0, Math.min(WIDTH - player.w, player.x));
+  }
+});
+
+// --- Game Logic Update ---
+
+/**
+ * Updates the game state, player position, platform movements, and checks for collisions.
+ */
+function update() {
+  if (currentGameState !== GAME_STATE.INFINITE_GAME && currentGameState !== GAME_STATE.LEVEL_GAME) {
+    return; // Only update game logic if in an active game state
+  }
+
+  time += 0.05;
+  
+  // Handle game over or level complete
+  if (gameOver) {
+      // Freeze player movement immediately
+      player.vx = 0;
+      player.vy = 0;
+
+      // Update moving platforms
+      platforms.forEach(p => {
+          if (p.dx) {
+              p.x += p.dx;
+              if (p.x > p.startX + 30 || p.x < p.startX - 30) p.dx *= -1; // Moving platform range
+          }
+      });
+      updateAllParticles(); // Update all particles (jump and trail)
+      
+      // No more grace period here, the state transition happens immediately on level complete
+      return; // Stop further game logic updates if game is over
+  }
+
+
+  // Player horizontal movement
+  player.vx = (left ? -1 : right ? 1 : 0) * 9; // Player horizontal speed increased to 1.5x (6 * 1.5 = 9)
+  player.x += player.vx;
+  // Keep player within canvas bounds
+  player.x = Math.max(0, Math.min(WIDTH-player.w, player.x));
+
+  // Player vertical movement (gravity and jump)
+  player.vy += gravity;
+  player.y += player.vy;
+
+  // Add a new trail particle at the player's current position
+  trailParticles.push({
+    x: player.x + player.w / 2,
+    y: player.y + player.h / 2,
+    life: 10, // Trail particle lifespan
+    size: player.w / 2 // Initial size of the trail particle
+  });
+
+
+  // Update spike platform animation based on spikeDuration and spikeCooldown
+  platforms.forEach(p => {
+    if (p.type === "spike") {
+      p.spikeTimer = (p.spikeTimer + 1) % (p.spikeDuration + p.spikeCooldown);
+      p.spikeActive = p.spikeTimer < p.spikeDuration;
+    }
+  });
+
+
+  // Platform collision detection
+  for (let p of platforms) {
+    if (p.broken) continue; // Skip broken platforms
+
+    // Move moving platforms
+    if (p.dx) {
+      p.x += p.dx;
+      // Reverse direction if platform hits boundaries (3/4 of original 80px range)
+      if (p.x > p.startX + 30 || p.x < p.startX - 30) p.dx *= -1; /* Moving platform range */
+    }
+
+    // Check for collision with player from above
+    if (
+      player.x < p.x + p.w &&
+      player.x + player.w > p.x &&
+      player.y + player.h < p.y + 10 && // Player's bottom is just above platform top
+      player.y + player.h + player.vy >= p.y // Player will land on platform in next frame
+    ) {
+      if (p.type === "spike" && p.spikeActive) {
+        gameOver = true; // Set game over immediately
+        let key = currentLevel === 0 ? "infinite" : `level${currentLevel}`;
+        let oldHighscoreForMode = levelHighscores[key] || 0;
+        if (score > oldHighscoreForMode) {
+          levelHighscores[key] = score;
+          localStorage.setItem("levelHighscores", JSON.stringify(levelHighscores));
+          setGameState(GAME_STATE.GAME_OVER, { newHighscore: true });
+        } else {
+          setGameState(GAME_STATE.GAME_OVER, { newHighscore: false });
+        }
+        updateDisplayedHighscore();
+        return; // Exit update early after game over
+      } else if (p.type === "brakes") {
+        p.broken = true;
+        spawnParticles(player.x + player.w/2, p.y, "orange");
+        player.y = p.y - player.h; // Place player on top of platform
+        player.vy = jumpPower; // Jump off the breaking platform
+      } else {
+        player.y = p.y - player.h; // Place player on top of platform
+        player.vy = p.type === "super" ? superJumpPower : jumpPower; // Apply jump power
+        spawnParticles(player.x + player.w/2, player.y + player.h, p.type === "super" ? "cyan" : "white");
+      }
+      break; // Only collide with one platform at a time
+    }
+  }
+
+  // Camera movement: follow player upwards
+  if (player.y < cameraY + 200) cameraY = player.y - 200;
+
+  // Update score based on highest point reached
+  score = Math.max(score, Math.floor(-player.y + HEIGHT));
+  scoreDisplay.textContent = "Score: " + score;
+
+  // Check for level completion
+  if (currentLevel > 0 && score >= levelObjectives[currentLevel]) {
+    gameOver = true; // Set game over to stop further updates
+    let key = `level${currentLevel}`;
+    let oldHighscoreForMode = levelHighscores[key] || 0;
+    if (score > oldHighscoreForMode) {
+        levelHighscores[key] = score;
+        localStorage.setItem("levelHighscores", JSON.stringify(levelHighscores));
+    }
+    setGameState(GAME_STATE.LEVEL_COMPLETE); // Directly transition to level complete state
+    updateDisplayedHighscore();
+    return; // Exit update early after level completion
+  }
+
+  // Generate new platforms if player goes too high
+  const minY = Math.min(...platforms.filter(p=>!p.broken).map(p=>p.y)); // Get highest active platform Y
+  if (player.y < minY + (HEIGHT / 4)) { // Adjust trigger for new platform generation, 1/4 of screen height
+    let nextPlatformY = minY - PLATFORM_VERTICAL_SPACING_MEAN - (Math.random() * PLATFORM_VERTICAL_SPACING_VARIATION * 2 - PLATFORM_VERTICAL_SPACING_VARIATION);
+    
+    // Calculate new platform X, ensuring it's within bounds and has some horizontal spread
+    let newPlatformX;
+    let minX = Math.max(0, lastGeneratedPlatformX - PLATFORM_MAX_H_DIST);
+    let maxX = Math.min(WIDTH - 90, lastGeneratedPlatformX + PLATFORM_MAX_H_DIST);
+    
+    // Calculate a random target X within the allowed range
+    newPlatformX = Math.random() * (maxX - minX) + minX;
+
+    // Adjust if too close to the last platform
+    if (Math.abs(newPlatformX - lastGeneratedPlatformX) < PLATFORM_MIN_H_DIST) {
+        // If the random choice is too close, force it to be at least MIN_H_DIST away
+        if (newPlatformX > lastGeneratedPlatformX) {
+            newPlatformX = lastGeneratedPlatformX + PLATFORM_MIN_H_DIST;
+        } else {
+            newPlatformX = lastGeneratedPlatformX - PLATFORM_MIN_H_DIST;
+        }
+        // Re-clamp to screen bounds after forcing minimum distance
+        newPlatformX = Math.max(0, Math.min(WIDTH - 90, newPlatformX));
+    }
+
+
+    let proposedType = getPlatformTypeLogic(score, currentLevel);
+    
+    // Update the counter BEFORE adding the platform, so the next generated platform adheres to it
+    if (proposedType === "brakes") {
+        platformsSinceLastBrake = 0;
+    } else {
+        platformsSinceLastBrake++;
+    }
+
+    platforms.push(createPlatform(newPlatformX, nextPlatformY, proposedType));
+    lastGeneratedPlatformX = newPlatformX; // Update last generated X
+    
+    // Remove platforms far below the camera to optimize performance
+    platforms = platforms.filter(p => p.y > cameraY - 100);
+  }
+
+  // Game Over condition: player falls below camera view
+  if (player.y > cameraY + HEIGHT + 200 && !gameOver) {
+    gameOver = true;
+    let key = currentLevel === 0 ? "infinite" : `level${currentLevel}`;
+    let oldHighscoreForMode = levelHighscores[key] || 0;
+    if (score > oldHighscoreForMode) {
+      levelHighscores[key] = score;
+      localStorage.setItem("levelHighscores", JSON.stringify(levelHighscores));
+      setGameState(GAME_STATE.GAME_OVER, { newHighscore: true });
+    } else {
+      setGameState(GAME_STATE.GAME_OVER, { newHighscore: false });
+    }
+    updateDisplayedHighscore();
+  }
+
+  // Update all particles (jump and trail)
+  updateAllParticles();
+}
+
+// --- Drawing Functions ---
+
+/**
+ * Draws all game elements on the canvas.
+ */
+function draw() {
+  ctx.clearRect(0, 0, WIDTH, HEIGHT); // Clear the canvas
+
+  // Only draw game elements if an active game is running or in game over/complete screens
+  if (currentGameState === GAME_STATE.INFINITE_GAME || currentGameState === GAME_STATE.LEVEL_GAME || currentGameState === GAME_STATE.GAME_OVER || currentGameState === GAME_STATE.LEVEL_COMPLETE) {
+    ctx.save();
+    ctx.translate(0, -cameraY); // Apply camera translation
+
+    // Draw Trail Particles (behind the player)
+    trailParticles.forEach(p => {
+      ctx.fillStyle = `rgba(255, 255, 255, ${p.life / 10})`; // Fade out
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.size / 2, 0, Math.PI * 2); // Draw circle
+      ctx.fill();
+    });
+
+    // Draw Player
+    ctx.fillStyle = "white"; // Changed player color to white
+    ctx.shadowColor = "rgba(0,0,0,0.5)";
+    ctx.shadowBlur = 10;
+    ctx.beginPath();
+    ctx.roundRect(player.x, player.y, player.w, player.h, 6);
+    ctx.fill();
+    ctx.shadowBlur = 0; // Reset shadow for other elements
+
+    // Draw Platforms
+    platforms.forEach((p) => {
+      if (p.broken) return; // Skip broken platforms
+
+      let color;
+      switch (p.type) {
+        case "normal": color = "#333"; break;
+        case "super": color = "cyan"; break;
+        case "spike": color = "#C8C8C8"; break; /* Changed spike platform color to light grey */
+        case "moving": color = "purple"; break;
+        case "brakes": color = "orange"; break;
+      }
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      ctx.roundRect(p.x, p.y, p.w, p.h, 4);
+      ctx.fill();
+
+      // Special effects for super platforms
+      if (p.type === "super") {
+        ctx.shadowColor = "cyan";
+        ctx.shadowBlur = 20;
+        ctx.fill(); // Re-fill to apply shadow
+        ctx.shadowBlur = 0;
+      }
+      // Draw spikes for active spike platforms
+      if (p.type === "spike" && p.spikeActive) {
+        ctx.fillStyle = "red";
+        for (let i = 0; i < 5; i++) {
+          let spikeX = p.x + i * 18;
+          ctx.beginPath();
+          ctx.moveTo(spikeX, p.y);
+          ctx.lineTo(spikeX + 9, p.y - 20); // Spike peak
+          ctx.lineTo(spikeX + 18, p.y);
+          ctx.fill();
+        }
+      }
+    });
+
+    // Draw Jump Particles
+    particles.forEach(p => {
+      ctx.fillStyle = p.color;
+      ctx.globalAlpha = p.life / 30; // Fade out particles
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, 3, 0, Math.PI * 2); // Draw circle
+      ctx.fill();
+      ctx.globalAlpha = 1; // Reset alpha
+    });
+    
+
+    ctx.restore(); // Restore canvas state (undo translation)
+  }
+}
+
+/**
+ * The main game loop, continuously updates and draws the game.
+ */
+function loop() {
+  update(); // Update game logic
+  draw();   // Draw game elements
+  requestAnimationFrame(loop); // Request next frame
+}
+
+// Start the game loop on window load, setting initial state to MENU
+window.onload = function() {
+  // --- Highscore Reset on Update ---
+  const storedVersion = localStorage.getItem("gameVersion");
+  if (storedVersion !== GAME_VERSION) {
+    console.log(`Game version mismatch. Clearing highscores. Stored: ${storedVersion}, Current: ${GAME_VERSION}`);
+    localStorage.removeItem("unlockedLevels");
+    localStorage.removeItem("levelHighscores");
+    localStorage.setItem("gameVersion", GAME_VERSION);
+  }
+  // --- End Highscore Reset ---
+
+  // Initialize unlockedLevels and levelHighscores after potential reset
+  unlockedLevels = JSON.parse(localStorage.getItem("unlockedLevels")) || { 1: true };
+  levelHighscores = JSON.parse(localStorage.getItem("levelHighscores")) || {};
+
+  updateDisplayedHighscore(); // Load and display highscore
+  setGameState(GAME_STATE.MENU); // Start at the main menu
+  loop(); // Start the game rendering loop
+};
+
+
+// Keyboard Controls
+window.addEventListener("keydown", (e) => {
+  if (currentGameState === GAME_STATE.INFINITE_GAME || currentGameState === GAME_STATE.LEVEL_GAME) {
+    if (e.key === "a" || e.key === "ArrowLeft") {
+      left = true;
+    }
+    if (e.key === "d" || e.key === "ArrowRight") {
+      right = true;
+    }
+  }
+});
+
+window.addEventListener("keyup", (e) => {
+  if (e.key === "a" || e.key === "ArrowLeft") {
+    left = false;
+  }
+  if (e.key === "d" || e.key === "ArrowRight") {
+    right = false;
+  }
+});
+
+</script>
+</body>
+</html>
